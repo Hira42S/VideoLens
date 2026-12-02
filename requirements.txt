@@ -7,6 +7,7 @@ supervision
 
 # Tracking
 boxmot
+trackers
 
 # Data
 nuscenes-devkit

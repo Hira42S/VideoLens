@@ -28,7 +28,6 @@ applies directly to any multi-camera environment.
   → matched frame images saved
   → video clips extracted centered on each match
 ```
-making some changes 
 
 **Agent mode** — autonomous monitoring:
 ```

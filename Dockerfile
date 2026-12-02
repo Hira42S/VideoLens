@@ -20,7 +20,7 @@ RUN python -m pip install --no-cache-dir --break-system-packages -r requirements
 # copy project code
 COPY src/ ./src/
 COPY configs/ ./configs/
-COPY pipeline.py query.py postprocess.py extract.py ./
+COPY pipeline.py query.py extract.py ./
 
 # volumes for data, model weights, and outputs
 # mount at runtime — not baked into image

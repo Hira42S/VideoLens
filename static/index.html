@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoLens — Security Search</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0a0a;
+            color: #f0f0f0;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 24px 40px;
+            border-bottom: 1px solid #1f1f1f;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        header span {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .search-box {
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 32px;
+        }
+
+        .search-box h2 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #4a9eff;
+        }
+
+        input[type="text"]::placeholder {
+            color: #444;
+        }
+
+        button {
+            background: #4a9eff;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover { background: #3a8eef; }
+        button:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid #222;
+            background: transparent;
+            color: #666;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: #4a9eff20;
+            border-color: #4a9eff;
+            color: #4a9eff;
+        }
+
+        .status {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 20px;
+            min-height: 20px;
+        }
+
+        .results-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .result-card {
+            background: #111;
+            border: 1px solid #1f1f1f;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .result-card:hover { border-color: #333; }
+
+        .result-card.anomaly {
+            border-color: #ff4a4a40;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1a1a1a;
+        }
+
+        .card-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .scene-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .frame-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .score-badge {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .score-high { background: #ff4a4a20; color: #ff4a4a; }
+        .score-med { background: #ffa44a20; color: #ffa44a; }
+        .score-low { background: #4a9eff20; color: #4a9eff; }
+
+        .card-body { padding: 16px 20px; }
+
+        .detections {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .detection-tag {
+            font-size: 11px;
+            padding: 3px 8px;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 4px;
+            color: #aaa;
+        }
+
+        .reasons {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 8px;
+            background: #000;
+            margin-top: 8px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #444;
+            font-size: 14px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #333;
+            border-top-color: #4a9eff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>VideoLens</h1>
+    <span>Security Footage Search</span>
+</header>
+
+<div class="container">
+
+    <div class="search-box">
+        <h2>Search Footage</h2>
+        <div class="search-row">
+            <input type="text" id="queryInput" 
+                placeholder="e.g. person near entrance at night, blue vehicle, suspicious activity..."
+                value="person near vehicle">
+            <button onclick="runSearch()" id="searchBtn">Search</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('search')">Search Results</div>
+        <div class="tab" onclick="switchTab('agent')">Agent Scan</div>
+    </div>
+
+    <div class="status" id="status"></div>
+    <div class="results-grid" id="results"></div>
+
+</div>
+
+<script>
+    let currentTab = 'search';
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab').forEach((t, i) => {
+            t.classList.toggle('active', (i === 0 && tab === 'search') || (i === 1 && tab === 'agent'));
+        });
+        document.getElementById('results').innerHTML = '';
+        document.getElementById('status').innerHTML = '';
+
+        if (tab === 'agent') {
+            document.getElementById('queryInput').placeholder = 'e.g. person loitering near entrance, suspicious activity near shelves...';
+            document.getElementById('searchBtn').textContent = 'Run Agent Scan';
+        } else {
+            document.getElementById('queryInput').placeholder = 'e.g. person near entrance at night, blue vehicle...';
+            document.getElementById('searchBtn').textContent = 'Search';
+        }
+    }
+
+    async function runSearch() {
+        const query = document.getElementById('queryInput').value.trim();
+        if (!query) return;
+
+        const btn = document.getElementById('searchBtn');
+        const status = document.getElementById('status');
+        const results = document.getElementById('results');
+
+        btn.disabled = true;
+        results.innerHTML = '<div class="loading"><div class="spinner"></div>Searching footage...</div>';
+        status.innerHTML = '';
+
+        try {
+            if (currentTab === 'search') {
+                const res = await fetch('/search', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({query, n_results: 5, video: true})
+                });
+                const data = await res.json();
+                renderSearchResults(data);
+            } else {
+                const res = await fetch('/agent/scan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prompt: query, threshold: 0.5, n_results: 10})
+                });
+                const data = await res.json();
+                renderAgentResults(data);
+            }
+        } catch (e) {
+            results.innerHTML = `<div class="no-results">Error: ${e.message}</div>`;
+        }
+
+        btn.disabled = false;
+    }
+
+    function renderSearchResults(data) {
+        const status = document.getElementById('status');
+        const results = document.getElementById('results');
+
+        if (!data.results || data.results.length === 0) {
+            results.innerHTML = '<div class="no-results">No results found</div>';
+            return;
+        }
+
+        status.innerHTML = `${data.results.length} result(s) for "${data.query}"`;
+        results.innerHTML = data.results.map(r => {
+            const score = Math.abs(r.score);
+            const badgeClass = score < 0.5 ? 'score-high' : score < 0.7 ? 'score-med' : 'score-low';
+            const detections = [...new Set((r.detections || []).map(d => d.class))];
+
+            return `
+            <div class="result-card">
+                <div class="card-header">
+                    <div class="card-meta">
+                        <span class="scene-label">${r.scene}</span>
+                        <span class="frame-label">Frame ${r.frame_idx}</span>
+                    </div>
+                    <span class="score-badge ${badgeClass}">score ${score.toFixed(3)}</span>
+                </div>
+                <div class="card-body">
+                    <div class="detections">
+                        ${detections.map(d => `<span class="detection-tag">${d}</span>`).join('')}
+                    </div>
+                    ${r.clip_path ? `<video controls src="/results/${r.clip_path.split('/').pop()}"></video>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderAgentResults(data) {
+        const status = document.getElementById('status');
+        const results = document.getElementById('results');
+
+        status.innerHTML = `Scanned ${data.total_scanned} frames — ${data.flagged} anomalies flagged`;
+
+        if (!data.anomalies || data.anomalies.length === 0) {
+            results.innerHTML = '<div class="no-results">No anomalies detected</div>';
+            return;
+        }
+
+        results.innerHTML = data.anomalies.map(a => {
+            const badgeClass = a.score >= 0.9 ? 'score-high' : a.score >= 0.7 ? 'score-med' : 'score-low';
+            const detections = [...new Set(a.detected_classes || [])];
+
+            return `
+            <div class="result-card anomaly">
+                <div class="card-header">
+                    <div class="card-meta">
+                        <span class="scene-label">${a.scene}</span>
+                        <span class="frame-label">Frame ${a.frame_idx}</span>
+                    </div>
+                    <span class="score-badge ${badgeClass}">anomaly ${a.score}</span>
+                </div>
+                <div class="card-body">
+                    <div class="detections">
+                        ${detections.map(d => `<span class="detection-tag">${d}</span>`).join('')}
+                    </div>
+                    <div class="reasons">${(a.reasons || []).join(' · ')}</div>
+                    ${a.clip_url ? `<video controls src="${a.clip_url}"></video>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // search on Enter key
+    document.getElementById('queryInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') runSearch();
+    });
+</script>
+
+</body>
+</html>

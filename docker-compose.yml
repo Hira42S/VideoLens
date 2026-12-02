@@ -7,8 +7,8 @@ services:
     volumes:
       - /mnt/i/nuScenes-panoptic-v1.0-all:/mnt/i/nuScenes-panoptic-v1.0-all
       - ./yolov9c.pt:/weights/yolov9c.pt
-      - /mnt/c/Users/cathx/repos/NeuroCortex/chroma_db:/chroma_db
-      - ./query_results:/query_results
+      - ./chroma_db:/chroma_db
+      - ./query_results:/app/query_results
       - ./configs:/app/configs
       - ./output.json:/app/output.json
     environment:

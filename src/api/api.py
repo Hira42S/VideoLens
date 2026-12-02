@@ -1,13 +1,29 @@
 # api.py
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, StaticFiles 
 from pydantic import BaseModel
 from query import search_videos
+from fastapi.responses import HTMLResponse
+
+
 
 app = FastAPI(
     title="VideoLens",
     description="Multimodal Video Understanding and Semantic Search",
     version="0.1.0"
 )
+
+# Make sure the folders exist so the mounts don't crash on a fresh clone
+for d in ("static", "query_results", "agent_results"):
+    os.makedirs(d, exist_ok=True)
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/query_results", StaticFiles(directory="query_results"), name="query_results")
+app.mount("/results", StaticFiles(directory="agent_results"), name="agent_results")
+
+@app.get("/ui", response_class=HTMLResponse)
+def ui():
+    with open("static/index.html") as f:
+        return f.read()
 
 class SearchRequest(BaseModel):
     query: str
