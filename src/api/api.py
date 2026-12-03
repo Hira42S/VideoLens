@@ -1,9 +1,10 @@
 # api.py
-from fastapi import FastAPI, HTTPException, StaticFiles 
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from query import search_videos
 from fastapi.responses import HTMLResponse
-
+import os
 
 
 app = FastAPI(
