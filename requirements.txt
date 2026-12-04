@@ -1,6 +1,5 @@
 # Core ML
-torch
-torchvision
+
 ultralytics
 open-clip-torch
 supervision
