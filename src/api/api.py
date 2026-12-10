@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from query import search_videos
 from fastapi.responses import HTMLResponse
 import os
+import traceback
 
 
 app = FastAPI(
@@ -42,6 +43,7 @@ def search(request: SearchRequest):
         results = search_videos(request.query, request.n_results, request.video)
         return {"query": request.query, "results": results}
     except Exception as e:
+        traceback.print_exc()  # show the real error in the server logs
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/")
@@ -58,13 +60,16 @@ def run_scan(request: ScanRequest):
     results = search_videos(request.prompt, n_results=request.n_results, video=False)
     scored = score_results(results, clip_threshold=1.4)
     flagged = [s for s in scored if s.anomaly_score >= request.threshold]
+    image_urls = {r["image_path"]: r.get("image_url") for r in results}
     return {
+        "total_scanned": len(scored),
         "flagged": len(flagged),
         "anomalies": [
             {
                 "scene": a.scene,
                 "frame_idx": a.frame_idx,
                 "image_path": a.image_path,
+                "image_url": image_urls.get(a.image_path),
                 "score": a.anomaly_score,
                 "detected_classes": list(set(a.detected_classes)),
                 "reasons": a.reasons,

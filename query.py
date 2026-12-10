@@ -3,6 +3,8 @@ from src.vector_db.chroma import initialize_chroma_db, query_embeddings, load_im
 from src.dataloader.nuscenes_dataset import NuScenesLoader
 from src.args import parse_args
 import os
+import shutil
+import subprocess
 import cv2
 from pathlib import Path 
 from PIL import Image
@@ -34,9 +36,9 @@ def search_videos(query, n_results, video=False):
     print(f"n_results: {n_results}")
     query_embedding = encode_text(_model, _tokenizer, query)
 
-    print("Raw Chroma results:")
+    # print("Raw Chroma results:")
     raw_results = query_embeddings(_collection, query_embedding, n_results=n_results * 3)
-    print("results: ", raw_results)
+    # print("results: ", raw_results)
     
     scenes_detected = set()
     dup_ids, dupe_metas, dupe_distance = [], [], []
@@ -64,10 +66,15 @@ def search_videos(query, n_results, video=False):
 
     save_dir = "query_results"
     os.makedirs(save_dir, exist_ok=True)
+    img_urls, clip_urls = [], []
     # image_path:
     for k, meta in enumerate(dupe_metas):
+        image_name = Path(meta["image_path"]).name
         image = Image.open(meta['image_path'])
-        image.save(os.path.join(save_dir, Path(meta["image_path"]).name))
+        image.save(os.path.join(save_dir, image_name))
+
+        img_urls.append(f"/query_results/{image_name}")
+        clip_url = None
 
         if video:
             # in search_videos, before calling build_video_clip, get all frame paths for this scene
@@ -80,11 +87,20 @@ def search_videos(query, n_results, video=False):
             scene_frame_paths = sorted([m["image_path"] for m in all_scene_results["metadatas"]])
             print(f"  image_path: {meta['image_path']}")
             print(f"  exists: {os.path.exists(meta['image_path'])}")
+
+            clip_name = f"{meta['scene']}_{meta['frame_idx']}.mp4"
+            clip_path = os.path.join(save_dir, clip_name)
             print(f"  building clip: video{k}.mp4")
-            result = build_video_clip(meta["image_path"], meta["scene"], os.path.join(save_dir, f"video{k}.mp4"),
-                                      scene_frame_paths=scene_frame_paths,)
+            if os.path.exists(clip_path):
+                result = clip_path  # already built by an earlier search
+            else:
+                result = build_video_clip(meta["image_path"], meta["scene"], clip_path,
+                                          scene_frame_paths=scene_frame_paths,)
             print(f"  clip result: {result}")
-        
+            if result:
+                clip_url = f"/query_results/{clip_name}"
+        clip_urls.append(clip_url)
+
     return [
         {
             "id": id_,
@@ -94,9 +110,11 @@ def search_videos(query, n_results, video=False):
             "image_path": meta["image_path"],
             "timestamp": meta.get("timestamp"),
             "detections": all_detections.get(meta["image_path"], {}).get("detections", []),
+            "image_url": image_url,
+            "clip_url": clip_url,
         }
-        for id_, meta, distance in zip(
-            dup_ids, dupe_metas, dupe_distance
+        for id_, meta, distance, image_url, clip_url in zip(
+            dup_ids, dupe_metas, dupe_distance, img_urls, clip_urls
         )
     ]
 
@@ -148,9 +166,30 @@ def build_video_clip(
             writer.write(frame)
 
     writer.release()
+    _to_h264(output_path)
     print(f"  [video] Saved clip ({len(clip_frames)} frames): {output_path}")
     return output_path
 
+
+def _to_h264(path: str) -> None:
+    """Re-encode a clip in place to H.264 so browsers can play it.
+    Leaves the original file alone if ffmpeg is missing or fails."""
+    if shutil.which("ffmpeg") is None:
+        print("  [video] ffmpeg not found; clip left as mp4v (may not play in browser)")
+        return
+    tmp = path + ".h264.mp4"
+    cmd = [
+        "ffmpeg", "-y", "-loglevel", "error", "-i", path,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        tmp,
+    ]
+    try:
+        subprocess.run(cmd, check=True)
+        os.replace(tmp, path)
+    except (subprocess.CalledProcessError, OSError) as e:
+        print(f"  [video] H.264 re-encode failed: {e}")
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 if __name__ == "__main__":
     import json

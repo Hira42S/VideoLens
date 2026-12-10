@@ -63,40 +63,6 @@ class BBox2D:
         return (self.x2 - self.x1) * (self.y2 - self.y1)
 
 
-dataclass
-class NuScenesSample:
-    """
-    One nuScenes keyframe from CAM_FRONT with its annotations.
-    A 'sample' in nuScenes = one timestep across all sensors.
-    We only use the front camera image here.
-    """
-    sample_token: str
-    image_path: Path
-    timestamp: int                        # microseconds
-    scene_name: str
-    bboxes: list[BBox2D] = field(default_factory=list)
- 
-    def load_image(self) -> np.ndarray:
-        """Load image as (H, W, 3) RGB numpy array."""
-        import cv2
-        bgr = cv2.imread(str(self.image_path))
-        if bgr is None:
-            raise FileNotFoundError(f"Image not found: {self.image_path}")
-        return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
- 
-    @property
-    def yolo_annotations(self) -> list[list[float]]:
-        """All boxes in YOLO format: [[class_idx, cx, cy, w, h], ...]"""
-        return [b.yolo_format for b in self.bboxes]
-
-
-    @property
-    def class_counts(self) -> dict[str, int]:
-        counts: dict[str, int] = {}
-        for b in self.bboxes:
-            counts[b.class_name] = counts.get(b.class_name, 0) + 1
-        return counts
-
 @dataclass
 class NuScenesSample:
 

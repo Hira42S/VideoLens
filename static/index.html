@@ -199,6 +199,14 @@
             color: #aaa;
         }
 
+        .frame {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+            background: #000;
+            margin-bottom: 12px;
+        }
+
         .reasons {
             font-size: 12px;
             color: #666;
@@ -351,9 +359,12 @@
                     <span class="score-badge ${badgeClass}">score ${score.toFixed(3)}</span>
                 </div>
                 <div class="card-body">
+                    ${r.image_url ? `<img class="frame" src="${r.image_url}" alt="${r.scene} frame ${r.frame_idx}" loading="lazy">` : ''}
                     <div class="detections">
                         ${detections.map(d => `<span class="detection-tag">${d}</span>`).join('')}
                     </div>
+                    ${r.clip_url ? `<video controls muted preload="metadata" src="${r.clip_url}"></video>` : ''}
+                </div>
                     ${r.clip_path ? `<video controls src="/results/${r.clip_path.split('/').pop()}"></video>` : ''}
                 </div>
             </div>`;
@@ -388,6 +399,7 @@
                     <div class="detections">
                         ${detections.map(d => `<span class="detection-tag">${d}</span>`).join('')}
                     </div>
+                    ${a.image_url ? `<img class="frame" src="${a.image_url}" alt="${a.scene} frame ${a.frame_idx}" loading="lazy">` : ''}
                     <div class="reasons">${(a.reasons || []).join(' · ')}</div>
                     ${a.clip_url ? `<video controls src="${a.clip_url}"></video>` : ''}
                 </div>
