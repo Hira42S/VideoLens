@@ -308,6 +308,28 @@ VideoLens/
 
 ---
 
+## Evaluation
+
+Retrieval quality is measured against nuScenes ground-truth annotations (v1.0-mini, CAM_FRONT).
+A result counts as a hit if the target class is annotated as visible in that frame.
+
+| Query | P@1 | P@5 | P@10 |
+|---|---|---|---|
+| a pedestrian crossing the street | 1.00 | 0.75 | 0.67 |
+| a truck | 1.00 | 0.40 | 0.29 |
+| a bus | 1.00 | 0.60 | 0.50 |
+| a bicycle | 1.00 | 0.20 | 0.17 |
+| a traffic cone | 1.00 | 0.75 | 0.75 |
+
+Top-1 is correct for every class. Precision drops with depth for small objects (bicycles),
+since whole-frame CLIP embeddings dilute small regions.
+
+Run it:
+
+    PYTHONPATH=. python src/eval/evaluate.py
+
+---
+
 ## What I'd Improve With More Time
 
 - Fine-tune an action recognition model on shoplifting datasets for higher precision
