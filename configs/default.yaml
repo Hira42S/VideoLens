@@ -1,11 +1,25 @@
 # configs/default.yaml
-dataroot: /mnt/i/nuScenes-panoptic-v1.0-all
-version: v1.0-mini
-max_samples: 400
-batch_size: 8
-flow_threshold: 6.0
-model_size: c
-chroma_path: ./chroma_db
-db_name: video_frames
-n_results: 5
-video: false
+source:
+  type: nuscenes
+  nuscenes:
+    dataroot: ./data/nuscenes
+    version: v1.0-mini
+    max_samples: 400
+  video_files:
+    input_dir: ./data/videos
+
+index:
+  chroma_path: ./chroma_db
+  collection: video_frames      # was db_name
+
+models:
+  yolo_size: c                  # was model_size: says which model it means
+  clip_model: ViT-B-32          # new: check which one your encoder actually loads
+  batch_size: 8
+
+pipeline:
+  flow_threshold: 6.0
+  output-dir: ./output
+search:
+  n_results: 5
+  return_clips: false           # was video: says what it does
